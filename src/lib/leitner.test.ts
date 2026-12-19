@@ -39,3 +39,11 @@ describe("sortCardsForStudy", () => {
     ]);
   });
 });
+
+it("resets a card from box 1 to box 1 when missed", () => {
+  expect(getNextBox(1, false)).toBe(1);
+});
+
+it("advances a card from box 4 to box 5 when correct", () => {
+  expect(getNextBox(4, true)).toBe(5);
+});

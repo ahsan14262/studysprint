@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getSupabaseServerClient } from "@/lib/supabase";
 import { validateCard, validateDeck } from "@/lib/validation";
+import { getNextBox } from "@/lib/leitner";
 
 export async function createDeck(formData: FormData) {
   const name = String(formData.get("name") ?? "");
@@ -61,4 +62,38 @@ export async function createCard(formData: FormData) {
 
   revalidatePath(`/decks/${deckId}`);
   redirect(`/decks/${deckId}`);
+}
+
+export async function recordAnswer(cardId: string, correct: boolean) {
+  if (!cardId || typeof correct !== "boolean") {
+    return { success: false, error: "Invalid answer." };
+  }
+
+  const supabase = getSupabaseServerClient();
+
+  const { data: card, error: fetchError } = await supabase
+    .from("cards")
+    .select("id, deck_id, box")
+    .eq("id", cardId)
+    .single();
+
+  if (fetchError || !card) {
+    return { success: false, error: "Could not find this flashcard." };
+  }
+
+  const nextBox = getNextBox(card.box, correct);
+
+  const { error: updateError } = await supabase
+    .from("cards")
+    .update({ box: nextBox })
+    .eq("id", cardId);
+
+  if (updateError) {
+    return { success: false, error: "Could not update the flashcard." };
+  }
+
+  revalidatePath(`/decks/${card.deck_id}`);
+  revalidatePath(`/decks/${card.deck_id}/study`);
+
+  return { success: true, nextBox };
 }
