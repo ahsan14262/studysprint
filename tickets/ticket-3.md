@@ -24,3 +24,8 @@ Implement the five-box Leitner spaced repetition system.
 
 ## Dependencies
 Ticket 2.
+
+## Implementation
+- Implemented getNextBox() for correct and incorrect answers.
+- Implemented sortCardsForStudy() to prioritize lower boxes and older cards.
+- Verified all five Leitner tests pass.
