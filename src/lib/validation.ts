@@ -30,3 +30,18 @@ export function validateCard(
 
   return { valid: true };
 }
+
+export function validateDeck(name: string): ValidationResult {
+  if (!name.trim()) {
+    return { valid: false, error: "Deck name is required" };
+  }
+
+  if (name.trim().length > 80) {
+    return {
+      valid: false,
+      error: "Deck name must be 80 characters or fewer",
+    };
+  }
+
+  return { valid: true };
+}

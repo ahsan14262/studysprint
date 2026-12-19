@@ -1,5 +1,5 @@
 ﻿import { describe, expect, it } from "vitest";
-import { validateCard } from "./validation";
+import { validateCard, validateDeck } from "./validation";
 
 describe("validateCard", () => {
   it("accepts a valid question and answer", () => {
@@ -36,3 +36,26 @@ describe("validateCard", () => {
     });
   });
 });
+
+describe("validateDeck", () => {
+  it("accepts a valid deck name", () => {
+    expect(validateDeck("JavaScript Basics")).toEqual({
+      valid: true,
+    });
+  });
+
+  it("rejects an empty deck name", () => {
+    expect(validateDeck("")).toEqual({
+      valid: false,
+      error: "Deck name is required",
+    });
+  });
+
+  it("rejects a deck name longer than 80 characters", () => {
+    expect(validateDeck("a".repeat(81))).toEqual({
+      valid: false,
+      error: "Deck name must be 80 characters or fewer",
+    });
+  });
+});
+
