@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getSupabaseServerClient } from "@/lib/supabase";
-import { validateDeck } from "@/lib/validation";
+import { validateCard, validateDeck } from "@/lib/validation";
 
 export async function createDeck(formData: FormData) {
   const name = String(formData.get("name") ?? "");
@@ -25,4 +25,40 @@ export async function createDeck(formData: FormData) {
 
   revalidatePath("/");
   redirect("/");
+}
+
+export async function createCard(formData: FormData) {
+  const deckId = String(formData.get("deckId") ?? "");
+  const front = String(formData.get("front") ?? "");
+  const back = String(formData.get("back") ?? "");
+
+  const validation = validateCard(front, back);
+
+  if (!validation.valid) {
+    redirect(
+      `/decks/${deckId}?error=${encodeURIComponent(validation.error)}`
+    );
+  }
+
+  if (!deckId) {
+    redirect("/?error=Invalid%20deck");
+  }
+
+  const supabase = getSupabaseServerClient();
+
+  const { error } = await supabase.from("cards").insert({
+    deck_id: deckId,
+    front: front.trim(),
+    back: back.trim(),
+    box: 1,
+  });
+
+  if (error) {
+    redirect(
+      `/decks/${deckId}?error=${encodeURIComponent("Could not create card. Please try again.")}`
+    );
+  }
+
+  revalidatePath(`/decks/${deckId}`);
+  redirect(`/decks/${deckId}`);
 }

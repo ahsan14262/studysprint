@@ -59,3 +59,25 @@ describe("validateDeck", () => {
   });
 });
 
+describe("Ticket 2 card validation requirements", () => {
+  it("rejects an empty front", () => {
+    expect(validateCard("", "Answer")).toEqual({
+      valid: false,
+      error: "Front is required",
+    });
+  });
+
+  it("rejects an empty back", () => {
+    expect(validateCard("Question", "")).toEqual({
+      valid: false,
+      error: "Back is required",
+    });
+  });
+
+  it("rejects a back with 201 characters", () => {
+    expect(validateCard("Question", "a".repeat(201))).toEqual({
+      valid: false,
+      error: "Back must be 200 characters or fewer",
+    });
+  });
+});

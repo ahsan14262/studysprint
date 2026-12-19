@@ -103,7 +103,14 @@ export default async function Home({ searchParams }: HomeProps) {
                   key={deck.id}
                   className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
                 >
-                  <h3 className="font-semibold">{deck.name}</h3>
+                  <h3 className="font-semibold">
+  <a
+    href={`/decks/${deck.id}`}
+    className="text-indigo-600 hover:underline"
+  >
+    {deck.name}
+  </a>
+</h3>
                   <p className="mt-2 text-sm text-slate-500">
                     Created {new Date(deck.created_at).toLocaleDateString()}
                   </p>
