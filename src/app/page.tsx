@@ -1,8 +1,7 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { createDeck } from "@/app/actions";
 import { getSupabaseServerClient } from "@/lib/supabase";
-
-export const dynamic = "force-dynamic";
 
 type Deck = {
   id: string;
@@ -14,7 +13,7 @@ type HomePageProps = {
   searchParams: Promise<{ error?: string }>;
 };
 
-export default async function HomePage({ searchParams }: HomePageProps) {
+async function HomeContent({ searchParams }: HomePageProps) {
   const { error: queryError } = await searchParams;
 
   let decks: Deck[] = [];
@@ -122,5 +121,19 @@ export default async function HomePage({ searchParams }: HomePageProps) {
         </section>
       </div>
     </main>
+  );
+}
+
+export default function HomePage({ searchParams }: HomePageProps) {
+  return (
+    <Suspense
+      fallback={
+        <main className="min-h-screen bg-slate-50 px-5 py-12 text-slate-900">
+          <div className="mx-auto max-w-3xl text-slate-500">Loading decks...</div>
+        </main>
+      }
+    >
+      <HomeContent searchParams={searchParams} />
+    </Suspense>
   );
 }
