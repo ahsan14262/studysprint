@@ -1,4 +1,4 @@
-﻿import { Suspense } from "react";
+import { Suspense } from "react";
 import Link from "next/link";
 import { createDeck } from "@/app/actions";
 import { getSupabaseServerClient } from "@/lib/supabase";
