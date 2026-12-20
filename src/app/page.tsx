@@ -1,7 +1,7 @@
-﻿import { createDeck } from "./actions";
+﻿import { Suspense } from "react";
+import Link from "next/link";
+import { createDeck } from "@/app/actions";
 import { getSupabaseServerClient } from "@/lib/supabase";
-
-export const instant = false;
 
 type Deck = {
   id: string;
@@ -9,14 +9,15 @@ type Deck = {
   created_at: string;
 };
 
-type HomeProps = {
+type HomePageProps = {
   searchParams: Promise<{ error?: string }>;
 };
 
-export default async function Home({ searchParams }: HomeProps) {
-  const { error: formError } = await searchParams;
+async function HomeContent({ searchParams }: HomePageProps) {
+  const { error: queryError } = await searchParams;
+
   let decks: Deck[] = [];
-  let databaseError = "";
+  let loadError: string | null = null;
 
   try {
     const supabase = getSupabaseServerClient();
@@ -25,11 +26,20 @@ export default async function Home({ searchParams }: HomeProps) {
       .select("id, name, created_at")
       .order("created_at", { ascending: false });
 
-    if (error) throw error;
-    decks = data ?? [];
-  } catch {
-    databaseError = "Unable to load decks. Check your Supabase configuration.";
+    if (error) {
+      console.error("HomePage decks query error:", error);
+      loadError = [error.code, error.message, error.details]
+        .filter(Boolean)
+        .join(" | ");
+    } else {
+      decks = data ?? [];
+    }
+  } catch (err) {
+    console.error("HomePage supabase client error:", err);
+    loadError = err instanceof Error ? err.message : String(err);
   }
+
+  const alertMessage = queryError || loadError;
 
   return (
     <main className="min-h-screen bg-slate-50 px-5 py-12 text-slate-900">
@@ -52,10 +62,13 @@ export default async function Home({ searchParams }: HomeProps) {
             Give your deck a name to get started.
           </p>
 
-          <form action={createDeck} className="mt-5 flex flex-col gap-3 sm:flex-row">
+          <form
+            action={createDeck}
+            className="mt-5 flex flex-col gap-3 sm:flex-row"
+          >
             <input
-              name="name"
               type="text"
+              name="name"
               required
               maxLength={80}
               placeholder="e.g. JavaScript Basics"
@@ -69,14 +82,9 @@ export default async function Home({ searchParams }: HomeProps) {
             </button>
           </form>
 
-          {formError && (
+          {alertMessage && (
             <p role="alert" className="mt-3 text-sm text-red-600">
-              {formError}
-            </p>
-          )}
-          {databaseError && (
-            <p role="alert" className="mt-3 text-sm text-red-600">
-              {databaseError}
+              {alertMessage}
             </p>
           )}
         </section>
@@ -97,26 +105,18 @@ export default async function Home({ searchParams }: HomeProps) {
               </p>
             </div>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2">
+            <ul className="space-y-3">
               {decks.map((deck) => (
-                <article
-                  key={deck.id}
-                  className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
-                >
-                  <h3 className="font-semibold">
-  <a
-    href={`/decks/${deck.id}`}
-    className="text-indigo-600 hover:underline"
-  >
-    {deck.name}
-  </a>
-</h3>
-                  <p className="mt-2 text-sm text-slate-500">
-                    Created {new Date(deck.created_at).toLocaleDateString()}
-                  </p>
-                </article>
+                <li key={deck.id}>
+                  <Link
+                    href={`/decks/${deck.id}`}
+                    className="block rounded-xl border border-slate-200 bg-white px-5 py-4 font-medium shadow-sm transition hover:border-indigo-300"
+                  >
+                    {deck.name}
+                  </Link>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
         </section>
       </div>
@@ -124,3 +124,16 @@ export default async function Home({ searchParams }: HomeProps) {
   );
 }
 
+export default function HomePage({ searchParams }: HomePageProps) {
+  return (
+    <Suspense
+      fallback={
+        <main className="min-h-screen bg-slate-50 px-5 py-12 text-slate-900">
+          <div className="mx-auto max-w-3xl text-slate-500">Loading decks...</div>
+        </main>
+      }
+    >
+      <HomeContent searchParams={searchParams} />
+    </Suspense>
+  );
+}
